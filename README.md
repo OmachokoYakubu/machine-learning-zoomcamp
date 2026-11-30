@@ -21,8 +21,8 @@ This repository contains all homework assignments, exploratory data analysis not
 | **Midterm** | **Midterm Project — BikePulse** | [`midterm-project/`](./midterm-project/) | 🚀 **Submitted** | Urban micromobility hourly demand forecasting (EDA, 4 model families, FastAPI, Docker, K8s) |
 | **Midterm Eval** | **Midterm Peer Review Evaluations** | [`midterm-peer-review-evaluations.md`](./midterm-peer-review-evaluations.md) | ✅ **Completed** | 9-Criterion rubric evaluations for 3 assigned Midterm submissions (`#14893`, `#14894`, `#14895`) |
 | **08** | **Deep Learning & Neural Networks** | [`08-deep-learning/`](./08-deep-learning/) | ✅ **Completed** | PyTorch Hair Type CNN (`20,073,473` params), deterministic CPU baseline & data augmentation |
-| **09** | **Serverless Deep Learning** | `09-serverless/` | ⏳ Upcoming | AWS Lambda, TF-Lite, containerized serverless inference |
-| **10** | **Kubernetes & Model Serving** | `10-kubernetes/` | ⏳ Upcoming | Kubernetes deployments, services, HPA, TF-Serving |
+| **09** | **Serverless Deep Learning** | [`09-serverless/`](./09-serverless/) | ✅ **Completed** | Frozen ONNX Runtime (`1.23.2`), AWS Lambda Python 3.13 container, verified inference (`0.728`) |
+| **10** | **Kubernetes & Model Serving** | [`10-kubernetes/`](./10-kubernetes/) | ✅ **Completed** | `kind` Kubernetes Deployment, ClusterIP Service, HPA (`maxReplicas: 3`), live `/predict` (`0.770`) |
 | **Capstone** | **Capstone Project** | `capstone-project/` | ⏳ Upcoming | Final production-grade capstone project |
 
 ---

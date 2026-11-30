@@ -1,0 +1,84 @@
+name: HW09 Serverless Lambda & HW10 Kind Kubernetes E2E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "09-serverless/**"
+      - "10-kubernetes/**"
+      - ".github/workflows/hw09-hw10-e2e.yml"
+  workflow_dispatch:
+
+jobs:
+  hw09-lambda-container:
+    name: HW09 — Build & Invoke AWS Lambda ONNX Container
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 09-serverless
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and verify frozen ONNX assets
+        run: |
+          PREFIX="https://github.com/alexeygrigorev/large-datasets/releases/download/hairstyle"
+          curl -fsSL -o hair_classifier_v1.onnx.data "${PREFIX}/hair_classifier_v1.onnx.data"
+          curl -fsSL -o hair_classifier_v1.onnx "${PREFIX}/hair_classifier_v1.onnx"
+          curl -fsSL -o sample.jpeg "https://habrastorage.org/webt/yf/_d/ok/yf_dokzqy3vcritme8ggnzqlvwa.jpeg"
+          sha256sum hair_classifier_v1.onnx hair_classifier_v1.onnx.data sample.jpeg
+
+      - name: Build and invoke AWS Lambda Python 3.13 container
+        run: |
+          docker build -t mlzoomcamp-2026-serverless .
+          docker run -d --name hw09-lambda -p 9000:8080 mlzoomcamp-2026-serverless
+          sleep 3
+          RESP=$(curl -fsS -XPOST 'http://127.0.0.1:9000/2015-03-31/functions/function/invocations' \
+            -H 'Content-Type: application/json' \
+            -d '{"image_url":"https://habrastorage.org/webt/yf/_d/ok/yf_dokzqy3vcritme8ggnzqlvwa.jpeg"}')
+          echo "Lambda Container Response: $RESP"
+          python3 -c '
+          import json, sys
+          outer = json.loads(sys.argv[1])
+          assert outer["statusCode"] == 200
+          body = json.loads(outer["body"])
+          assert abs(body["straight_probability"] - 0.728) <= 0.02
+          assert body["straight"] is True
+          print("Verified Q6 straight_probability =", round(body["straight_probability"], 3))
+          ' "$RESP"
+          docker rm -f hw09-lambda
+
+  hw10-kind-kubernetes:
+    name: HW10 — Kind Cluster Deployment, Service, HPA & Live Inference
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build zoomcamp-model:2026-hw10 image
+        working-directory: 05-deployment
+        run: docker build -t zoomcamp-model:2026-hw10 .
+
+      - name: Create Kind cluster mlzoomcamp-2026
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: mlzoomcamp-2026
+
+      - name: Load image, deploy manifests, verify service & HPA, and run q6_test.py
+        working-directory: 10-kubernetes
+        run: |
+          kubectl get services --context kind-mlzoomcamp-2026
+          kind load docker-image zoomcamp-model:2026-hw10 --name mlzoomcamp-2026
+          kubectl apply -f deployment.yaml --context kind-mlzoomcamp-2026
+          kubectl rollout status deployment/subscription --context kind-mlzoomcamp-2026 --timeout=120s
+          kubectl apply -f service.yaml --context kind-mlzoomcamp-2026
+          kubectl apply -f hpa.yaml --context kind-mlzoomcamp-2026
+          kubectl get pods,svc,hpa --context kind-mlzoomcamp-2026
+
+          kubectl port-forward service/subscription 9696:80 --context kind-mlzoomcamp-2026 >/tmp/pf.log 2>&1 &
+          PF_PID=$!
+          trap 'kill $PF_PID 2>/dev/null || true' EXIT
+          for _ in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:9696/health >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          python3 ../05-deployment/q6_test.py http://127.0.0.1:9696/predict
+

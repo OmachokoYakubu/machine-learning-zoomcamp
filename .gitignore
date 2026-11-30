@@ -52,3 +52,6 @@ venv.bak/
 *.csv
 !midterm-project/data/*.csv
 08-deep-learning/data/
+09-serverless/hair_classifier_v1.onnx
+09-serverless/hair_classifier_v1.onnx.data
+09-serverless/sample.jpeg

@@ -18,8 +18,8 @@
 | **Module 06** | **Decision Trees & Ensemble Learning** | 2026-10-26 | **Completed** | Decision trees, Random Forests, XGBoost (`06-trees/`) |
 | **Midterm** | **Midterm Project (`BikePulse`)** | 2026-11-16 *(Portal live deadline; Peer review: 2026-11-23)* | **Completed / CI Green** | End-to-end ML project (`midterm-project/`, Test RMSE `38.71`, $R^2=0.9527`) & 3 peer reviews (`midterm-peer-review-evaluations.md`) |
 | **Module 08** | **Deep Learning & Neural Networks** | 2026-11-30 | **Completed** | PyTorch Hair Type CNN, deterministic CPU baseline & data augmentation (`08-deep-learning/`) |
-| **Module 09** | **Serverless Deep Learning** | 2026-12-07 | Upcoming | Serverless deployment, ONNX, AWS Lambda, Docker |
-| **Module 10** | **Kubernetes & Model Serving** | 2026-12-14 | Upcoming | Kubernetes clusters, ingress, horizontal pod autoscaling |
+| **Module 09** | **Serverless Deep Learning** | 2026-12-07 | **Completed** | ONNX Runtime `1.23.2`, AWS Lambda Python 3.13 container (`09-serverless/`) |
+| **Module 10** | **Kubernetes & Model Serving** | 2026-12-14 | **Completed** | `kind` cluster `mlzoomcamp-2026`, Deployment, ClusterIP Service, HPA `maxReplicas=3` (`10-kubernetes/`) |
 | **Capstone 1** | **Capstone Project 1** | 2027-01-04 *(Peer review: 2027-01-11)* | Upcoming | Capstone project submission & peer review |
 | **Capstone 2** | **Capstone Project 2** | 2027-01-18 *(Peer review: 2027-01-25)* | Optional | Second capstone opportunity & peer review |
 
@@ -131,6 +131,39 @@
 | **Q4** | **Baseline Training Loss Std (`ddof=0`)** | $\sigma = 0.139341$ (3 decimal places) | **`0.139`** | `answer_692` |
 | **Q5** | **Mean Augmented Evaluation Loss** | $\mu = 0.575419$ (3 decimal places) | **`0.575`** | `answer_693` |
 | **Q6** | **Mean Augmented Eval Accuracy (Epochs 6–10)** | $\mu = 0.723383$ (2 decimal places) | **`0.72`** | `answer_694` |
+
+---
+
+### Homework 9: Serverless Deep Learning
+* **Portal Link:** [courses.datatalks.club/ml-zoomcamp-2026/homework/hw09](https://courses.datatalks.club/ml-zoomcamp-2026/homework/hw09)
+* **Frozen Assets:** `hair_classifier_v1.onnx` (`2b1adcb5...`), `hair_classifier_v1.onnx.data` (`6ba88582...`), `sample.jpeg` (`6b3ae400...`)
+
+| Question | Topic | Raw Output / Evidence | Submitted Value / Option |
+| :--- | :--- | :--- | :--- |
+| **Q1** | **ONNX Output Node Name** | `session.get_outputs()[0].name` | **`output`** |
+| **Q2** | **Target Size in `prepare_image`** | Bilinear resize dimensions | **`200x200`** |
+| **Q3** | **First R-Channel Value (`tensor[0,0,0,0]`)** | `-1.05616927` (3dp, tol `±0.01`) | **`-1.056`** |
+| **Q4** | **Local ONNX Inference Probability** | `0.72769666` (3dp, tol `±0.02`) | **`0.728`** |
+| **Q5** | **Lambda Dockerfile Base Image** | `Dockerfile` line 1 | **`public.ecr.aws/lambda/python:3.13`** |
+| **Q6** | **Containerized Lambda `straight_probability`** | `0.727697` (3dp, tol `±0.02`) | **`0.728`** |
+
+---
+
+### Homework 10: Kubernetes and Model Serving
+* **Portal Link:** [courses.datatalks.club/ml-zoomcamp-2026/homework/hw10](https://courses.datatalks.club/ml-zoomcamp-2026/homework/hw10)
+* **Local Tooling:** `kind version 0.32.0` · `kubectl Client Version: v1.35.2`
+
+| Question | Topic | Verification Evidence | Submitted Value / Option |
+| :--- | :--- | :--- | :--- |
+| **Q1** | **Local & K8s `conversion_probability`** | `q6_test.py` -> `0.769799` (3dp, tol `±0.005`) | **`0.770`** |
+| **Q2** | **Environment Check (`kind` / `kubectl`)** | Setup diagnostic (not graded) | `kind 0.32.0` / `kubectl v1.35.2` |
+| **Q3** | **Smallest Deployable Kubernetes Unit** | Core workload primitive | **`Pod`** |
+| **Q4** | **Default `kubernetes` Service `TYPE`** | `kubectl get services` | **`ClusterIP`** |
+| **Q5** | **Load Local Image into `kind`** | `kind load docker-image zoomcamp-model:2026-hw10` | **`kind load docker-image`** |
+| **Q6** | **Container Port (`deployment.yaml`)** | `containerPort: 9696` | **`9696`** |
+| **Q7** | **Service Selector (`service.yaml`)** | `selector: app: subscription` | **`app: subscription`** |
+| **Q8** | **HPA `maxReplicas` (`hpa.yaml`)** | `autoscaling/v2` `maxReplicas: 3` | **`3`** |
+
 
 
 
