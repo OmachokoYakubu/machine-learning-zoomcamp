@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MillGuard — CNC Predictive Maintenance Console</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1324'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%2338bdf8' stroke-width='5'/%3E%3Cpath d='M32 18v14l10 6' fill='none' stroke='%2334d399' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #080d18;
+      --surface: #111827;
+      --surface-alt: #172135;
+      --border: #25344f;
+      --border-strong: #374b6d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #f59e0b;
+      --danger: #fb7185;
+      --crit: #ef4444;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #10203a 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1.1rem clamp(1rem, 3vw, 2.2rem);
+      border-block-end: 1px solid var(--border);
+      background: rgba(11, 19, 36, 0.85);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.2rem, 1rem + 0.9vw, 1.65rem);
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 0.15rem 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .badge-ok { border-color: rgba(52, 211, 153, 0.5); color: #86efac; background: rgba(16, 185, 129, 0.12); }
+    .badge-warn { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; background: rgba(245, 158, 11, 0.12); }
+    .badge-danger { border-color: rgba(251, 113, 133, 0.55); color: #fecdd3; background: rgba(244, 63, 94, 0.15); }
+    .badge-accent { border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; background: rgba(56, 189, 248, 0.12); }
+
+    main {
+      max-inline-size: 1320px;
+      margin-inline: auto;
+      padding: 1.4rem clamp(1rem, 3vw, 2rem) 2.5rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      padding: 0.9rem 1.05rem;
+    }
+
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-value { font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.75rem); font-weight: 700; margin-block: 0.15rem; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.8rem; color: var(--muted); }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 1.15fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.9rem;
+      padding: 1.2rem 1.3rem;
+      container-type: inline-size;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-block-end: 1rem;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-block-end: 1.1rem;
+    }
+
+    .btn-preset {
+      min-block-size: 2.35rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-preset:hover { border-color: var(--accent); color: #e0f2fe; }
+    .btn-preset:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    fieldset.tier-group {
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+      padding: 0.7rem 0.9rem 0.8rem;
+      margin: 0 0 1rem;
+    }
+
+    fieldset.tier-group legend {
+      padding-inline: 0.4rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .radio-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.1rem;
+      margin-block-start: 0.25rem;
+    }
+
+    .radio-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-block-size: 44px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .radio-option input[type="radio"] {
+      inline-size: 1.15rem;
+      block-size: 1.15rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      margin-block-end: 0.95rem;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .slider-top label {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .slider-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    /* Modern accessible range slider (separate WebKit & Firefox blocks) */
+    input[type="range"] {
+      --slider-track-size: 0.5rem;
+      --slider-thumb-size: 1.3rem;
+      --slider-track-radius: 999px;
+      --slider-thumb-radius: 50%;
+      --slider-track-color: #293855;
+      --slider-fill-color: #38bdf8;
+      --slider-thumb-color: #e0f2fe;
+      --slider-direction: to right;
+      --attr-min: attr(min type(<number>), 0);
+      --attr-max: attr(max type(<number>), 100);
+      --control-value: attr(value type(<number>), 50);
+      --slider-progress: calc(progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%);
+
+      appearance: none;
+      inline-size: 100%;
+      block-size: 2.5rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    @supports not (opacity: progress(1, 0, 100)) {
+      input[type="range"] {
+        --slider-progress: calc(
+          (var(--control-value) - var(--attr-min)) /
+          (var(--attr-max) - var(--attr-min)) * 100%
+        );
+      }
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: linear-gradient(
+        var(--slider-direction),
+        var(--slider-fill-color) var(--slider-progress),
+        var(--slider-track-color) var(--slider-progress)
+      );
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+      border: 2px solid var(--slider-fill-color);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    input[type="range"]::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-track-color);
+    }
+
+    input[type="range"]::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-fill-color);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 2px solid var(--slider-fill-color);
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-block-start: 0.6rem;
+    }
+
+    .btn-primary {
+      flex: 1 1 190px;
+      min-block-size: 48px;
+      padding: 0.65rem 1.1rem;
+      border-radius: 0.6rem;
+      border: 1px solid #0284c7;
+      background: #0369a1;
+      color: #ffffff;
+      font: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: #0284c7; }
+    .btn-primary:disabled { opacity: 0.6; cursor: progress; }
+
+    .btn-secondary {
+      min-block-size: 48px;
+      padding: 0.65rem 1rem;
+      border-radius: 0.6rem;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    .error-banner {
+      margin-block-start: 0.7rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 0.5rem;
+      border: 1px solid rgba(251, 113, 133, 0.6);
+      background: rgba(244, 63, 94, 0.14);
+      color: #fecdd3;
+      font-size: 0.85rem;
+    }
+
+    /* Risk Decision Card */
+    .risk-hero {
+      padding: 1rem 1.1rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      margin-block-end: 1rem;
+    }
+
+    .risk-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .risk-prob {
+      font-size: clamp(2rem, 1.5rem + 1.5vw, 2.8rem);
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tier-normal_run { color: var(--ok); }
+    .tier-schedule_inspection { color: var(--accent); }
+    .tier-replace_tool_soon { color: var(--warn); }
+    .tier-immediate_halt { color: var(--danger); }
+
+    .gauge-track {
+      margin-block: 0.8rem 0.55rem;
+      block-size: 0.7rem;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gauge-fill {
+      block-size: 100%;
+      inline-size: 0%;
+      border-radius: 999px;
+      transition: inline-size 220ms ease, background-color 220ms ease;
+    }
+
+    .action-text {
+      margin: 0.35rem 0 0;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.65rem;
+      margin-block-end: 1rem;
+    }
+
+    .mini-card {
+      background: #0d1526;
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      padding: 0.65rem 0.8rem;
+    }
+
+    .mini-card .k { font-size: 0.74rem; color: var(--muted); }
+    .mini-card .v { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-block-start: 0.1rem; }
+
+    .drivers-list {
+      margin: 0.35rem 0 0;
+      padding-inline-start: 1.2rem;
+      display: grid;
+      gap: 0.3rem;
+      font-size: 0.87rem;
+      color: #dbeafe;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      text-align: start;
+      padding: 0.55rem 0.65rem;
+      border-block-end: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
+    tr.champion-row { background: rgba(56, 189, 248, 0.08); font-weight: 600; }
+
+    .batch-box {
+      margin-block-start: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border);
+      background: #0d1526;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>MillGuard — CNC Predictive Maintenance Console</h1>
+      <p>ML Zoomcamp 2026 Capstone 1 · Physics-Informed GBDT &amp; ONNX Runtime Risk-Optimal Dispatch</p>
+    </div>
+    <div class="badge-row">
+      <span class="badge badge-ok" id="health-engine-badge">Loading Runtime…</span>
+      <span class="badge badge-accent" id="health-champion-badge">Champion: —</span>
+      <a class="badge" href="/docs">OpenAPI Swagger</a>
+      <a class="badge" href="/health">Health JSON</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-strip" aria-label="Champion Model Evaluation Summary">
+      <article class="kpi">
+        <div class="kpi-label">Held-Out Test PR-AUC</div>
+        <div class="kpi-value" id="kpi-pr-auc" style="color:var(--accent)">—</div>
+        <div class="kpi-sub">Primary metric (3.39% imbalance)</div>
+      </article>
+      <article class="kpi">
+        <div class="kpi-label">Held-Out Test ROC-AUC</div>
+        <div class="kpi-value" id="kpi-roc-auc" style="color:var(--ok)">—</div>
+        <div class="kpi-sub" id="kpi-cv-sub">5-Fold CV stability</div>
+      </article>
+      <article class="kpi">
+        <div class="kpi-label">Maintenance Cost Savings</div>
+        <div class="kpi-value" id="kpi-savings" style="color:var(--ok)">—</div>
+        <div class="kpi-sub" id="kpi-savings-sub">$180 preventive vs $4,500 breakdown</div>
+      </article>
+      <article class="kpi">
+        <div class="kpi-label">Cost-Optimal Threshold</div>
+        <div class="kpi-value" id="kpi-threshold">—</div>
+        <div class="kpi-sub" id="kpi-f1-sub">Test Recall / Precision / F1</div>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="panel" aria-labelledby="telemetry-form-title">
+        <div class="panel-head">
+          <h2 id="telemetry-form-title">Live CNC Spindle Telemetry Input</h2>
+          <span class="badge">6 Sensors → 16 Physics Features</span>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Load sample operating scenarios">
+          <button type="button" class="btn-preset" data-preset="nominal">Nominal Cut</button>
+          <button type="button" class="btn-preset" data-preset="hdf">Heat Dissipation Risk</button>
+          <button type="button" class="btn-preset" data-preset="pwf">Power Overload</button>
+          <button type="button" class="btn-preset" data-preset="osf">Tool Overstrain</button>
+        </div>
+
+        <form id="telemetry-form" action="/predict" method="POST" aria-labelledby="telemetry-form-title">
+          <fieldset class="tier-group">
+            <legend>Product Quality Tier</legend>
+            <div class="radio-row">
+              <label class="radio-option" for="tier-l">
+                <input type="radio" id="tier-l" name="product_type" value="L" /> L — Low (60%)
+              </label>
+              <label class="radio-option" for="tier-m">
+                <input type="radio" id="tier-m" name="product_type" value="M" checked /> M — Medium (30%)
+              </label>
+              <label class="radio-option" for="tier-h">
+                <input type="radio" id="tier-h" name="product_type" value="H" /> H — High (10%)
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="air_temp_k">Ambient Air Temperature</label>
+              <span class="slider-readout" id="val-air_temp_k">298.8 K</span>
+            </div>
+            <input type="range" id="air_temp_k" name="air_temp_k" min="295" max="305" step="0.1" value="298.8" aria-describedby="hint-air" />
+            <span class="hint" id="hint-air">Shop-floor ambient temperature (295–305 K ≈ 22–32 °C)</span>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="process_temp_k">Spindle Process Temperature</label>
+              <span class="slider-readout" id="val-process_temp_k">309.5 K</span>
+            </div>
+            <input type="range" id="process_temp_k" name="process_temp_k" min="305" max="315" step="0.1" value="309.5" aria-describedby="hint-proc" />
+            <span class="hint" id="hint-proc">Must be ≥ Air Temp; ΔT &lt; 8.6 K at low RPM triggers heat dissipation failure</span>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="rotational_speed_rpm">Rotational Speed</label>
+              <span class="slider-readout" id="val-rotational_speed_rpm">1,550 rpm</span>
+            </div>
+            <input type="range" id="rotational_speed_rpm" name="rotational_speed_rpm" min="1160" max="2890" step="10" value="1550" aria-describedby="hint-rpm" />
+            <span class="hint" id="hint-rpm">Spindle angular speed (1,160–2,890 rpm)</span>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="torque_nm">Cutting Torque</label>
+              <span class="slider-readout" id="val-torque_nm">40.0 Nm</span>
+            </div>
+            <input type="range" id="torque_nm" name="torque_nm" min="3.8" max="77" step="0.5" value="40.0" aria-describedby="hint-torque" />
+            <span class="hint" id="hint-torque">Spindle torque load (3.8–77.0 Nm); Power P = τ · 2π · rpm / 60</span>
+          </div>
+
+          <div class="slider-field">
+            <div class="slider-top">
+              <label for="tool_wear_min">Cumulative Tool Wear</label>
+              <span class="slider-readout" id="val-tool_wear_min">45 min</span>
+            </div>
+            <input type="range" id="tool_wear_min" name="tool_wear_min" min="0" max="255" step="1" value="45" aria-describedby="hint-wear" />
+            <span class="hint" id="hint-wear">Tool operating minutes (0–255 min; wear-out zone starts around 200 min)</span>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="predict-btn">Evaluate Failure Risk</button>
+            <button type="button" class="btn-secondary" id="batch-btn">Score 6-Machine Shift</button>
+          </div>
+          <div id="form-error" class="error-banner" role="alert" hidden></div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="decision-title">
+        <div class="panel-head">
+          <h2 id="decision-title">Maintenance Dispatch Decision &amp; Physics Envelope</h2>
+          <span class="badge" id="result-engine-pill">Engine: —</span>
+        </div>
+
+        <div class="risk-hero" role="status" aria-live="polite">
+          <div class="risk-top">
+            <div>
+              <div class="kpi-label">Predicted Failure Probability</div>
+              <div class="risk-prob tier-normal_run" id="res-prob">—</div>
+            </div>
+            <span class="badge badge-ok" id="res-tier-badge">Awaiting Evaluation</span>
+          </div>
+          <div class="gauge-track" aria-hidden="true">
+            <div class="gauge-fill" id="res-gauge-fill"></div>
+          </div>
+          <p class="action-text" id="res-action">Submit CNC telemetry to compute risk tier and dispatch recommendation.</p>
+        </div>
+
+        <div class="mini-grid">
+          <div class="mini-card">
+            <div class="k">Thermal Differential (ΔT)</div>
+            <div class="v" id="phys-dt">—</div>
+          </div>
+          <div class="mini-card">
+            <div class="k">Mechanical Power</div>
+            <div class="v" id="phys-power">—</div>
+          </div>
+          <div class="mini-card">
+            <div class="k">Overstrain Index</div>
+            <div class="v" id="phys-overstrain">—</div>
+          </div>
+          <div class="mini-card">
+            <div class="k">Expected Risk Cost / Cycle</div>
+            <div class="v" id="econ-cost">—</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="kpi-label">Detected Physical Envelope Drivers</div>
+          <ul class="drivers-list" id="res-drivers">
+            <li>Submit telemetry to inspect thermal, power, and overstrain margins.</li>
+          </ul>
+        </div>
+
+        <div id="batch-panel" class="batch-box" hidden>
+          <div class="panel-head" style="margin-block-end:0.5rem;">
+            <h3 style="margin:0;font-size:0.95rem;">6-Machine Shift Batch Assessment (<code>POST /predict/batch</code>)</h3>
+            <span class="badge badge-accent" id="batch-summary-pill"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Machine</th>
+                  <th>Tier</th>
+                  <th class="num">Fail Prob</th>
+                  <th>Dispatch</th>
+                </tr>
+              </thead>
+              <tbody id="batch-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="benchmark-title">
+      <div class="panel-head">
+        <h2 id="benchmark-title">5-Family Model Benchmark Leaderboard (Stratified Validation Set)</h2>
+        <span class="badge" id="model-sha-pill">Artifact SHA-256: —</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model Family</th>
+              <th class="num">Val PR-AUC ↓</th>
+              <th class="num">Val ROC-AUC</th>
+              <th class="num">Val F1</th>
+              <th class="num">Recall</th>
+              <th class="num">Precision</th>
+              <th class="num">Cost Savings</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body">
+            <tr><td colspan="7" class="hint">Loading model benchmark metadata…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SLIDERS = [
+      { id: 'air_temp_k', fmt: (v) => `${Number(v).toFixed(1)} K` },
+      { id: 'process_temp_k', fmt: (v) => `${Number(v).toFixed(1)} K` },
+      { id: 'rotational_speed_rpm', fmt: (v) => `${Number(v).toLocaleString()} rpm` },
+      { id: 'torque_nm', fmt: (v) => `${Number(v).toFixed(1)} Nm` },
+      { id: 'tool_wear_min', fmt: (v) => `${Number(v).toFixed(0)} min` },
+    ];
+
+    const PRESETS = {
+      nominal: { product_type: 'M', air_temp_k: 298.8, process_temp_k: 309.5, rotational_speed_rpm: 1550, torque_nm: 40.0, tool_wear_min: 45 },
+      hdf: { product_type: 'L', air_temp_k: 303.2, process_temp_k: 311.0, rotational_speed_rpm: 1320, torque_nm: 54.0, tool_wear_min: 110 },
+      pwf: { product_type: 'M', air_temp_k: 300.1, process_temp_k: 310.2, rotational_speed_rpm: 1240, torque_nm: 72.5, tool_wear_min: 90 },
+      osf: { product_type: 'L', air_temp_k: 300.8, process_temp_k: 310.5, rotational_speed_rpm: 1360, torque_nm: 60.5, tool_wear_min: 222 },
+    };
+
+    function syncSlider(el, fmt) {
+      el.style.setProperty('--attr-min', el.min || 0);
+      el.style.setProperty('--attr-max', el.max || 100);
+      el.style.setProperty('--control-value', el.value);
+      const labelText = fmt(el.value);
+      el.setAttribute('aria-valuetext', labelText);
+      const out = document.getElementById('val-' + el.id);
+      if (out) out.textContent = labelText;
+    }
+
+    for (const cfg of SLIDERS) {
+      const el = document.getElementById(cfg.id);
+      syncSlider(el, cfg.fmt);
+      el.addEventListener('input', () => syncSlider(el, cfg.fmt));
+    }
+
+    function readPayload() {
+      const tierEl = document.querySelector('input[name="product_type"]:checked');
+      return {
+        product_type: tierEl ? tierEl.value : 'M',
+        air_temp_k: parseFloat(document.getElementById('air_temp_k').value),
+        process_temp_k: parseFloat(document.getElementById('process_temp_k').value),
+        rotational_speed_rpm: parseFloat(document.getElementById('rotational_speed_rpm').value),
+        torque_nm: parseFloat(document.getElementById('torque_nm').value),
+        tool_wear_min: parseFloat(document.getElementById('tool_wear_min').value),
+      };
+    }
+
+    function applyPreset(p) {
+      const radio = document.querySelector(`input[name="product_type"][value="${p.product_type}"]`);
+      if (radio) radio.checked = true;
+      for (const cfg of SLIDERS) {
+        const el = document.getElementById(cfg.id);
+        el.value = String(p[cfg.id]);
+        syncSlider(el, cfg.fmt);
+      }
+    }
+
+    function tierVisuals(tier) {
+      switch (tier) {
+        case 'immediate_halt':
+          return { label: 'IMMEDIATE HALT', badgeCls: 'badge badge-danger', fill: '#fb7185' };
+        case 'replace_tool_soon':
+          return { label: 'REPLACE TOOL SOON', badgeCls: 'badge badge-warn', fill: '#f59e0b' };
+        case 'schedule_inspection':
+          return { label: 'SCHEDULE INSPECTION', badgeCls: 'badge badge-accent', fill: '#38bdf8' };
+        default:
+          return { label: 'NORMAL RUN', badgeCls: 'badge badge-ok', fill: '#34d399' };
+      }
+    }
+
+    function renderPrediction(data) {
+      const pct = (data.failure_probability * 100).toFixed(2) + '%';
+      const vis = tierVisuals(data.risk_tier);
+      const probEl = document.getElementById('res-prob');
+      probEl.textContent = pct;
+      probEl.className = 'risk-prob tier-' + data.risk_tier;
+
+      const badge = document.getElementById('res-tier-badge');
+      badge.textContent = vis.label;
+      badge.className = vis.badgeCls;
+
+      const fill = document.getElementById('res-gauge-fill');
+      fill.style.inlineSize = Math.max(2, Math.min(100, data.failure_probability * 100)).toFixed(1) + '%';
+      fill.style.backgroundColor = vis.fill;
+
+      document.getElementById('res-action').textContent = data.recommended_action;
+      document.getElementById('result-engine-pill').textContent =
+        `Engine: ${data.inference_engine} · thr=${Number(data.decision_threshold).toFixed(2)}`;
+
+      const phys = data.physics_telemetry || {};
+      document.getElementById('phys-dt').textContent = `${Number(phys.temp_diff_k || 0).toFixed(2)} K`;
+      document.getElementById('phys-power').textContent = `${Math.round(phys.mechanical_power_w || 0).toLocaleString()} W`;
+      document.getElementById('phys-overstrain').textContent =
+        `${Math.round(phys.overstrain_nm_min || 0).toLocaleString()} (${phys.overstrain_utilization_pct || 0}%)`;
+      document.getElementById('econ-cost').textContent =
+        `$${Number(data.expected_cost_if_ignored_usd || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+
+      const list = document.getElementById('res-drivers');
+      list.replaceChildren();
+      for (const drv of data.likely_physical_drivers || []) {
+        const li = document.createElement('li');
+        li.textContent = drv;
+        list.append(li);
+      }
+    }
+
+    async function submitPrediction() {
+      const errBox = document.getElementById('form-error');
+      const btn = document.getElementById('predict-btn');
+      errBox.hidden = true;
+      btn.disabled = true;
+      try {
+        const res = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(readPayload()),
+        });
+        if (!res.ok) {
+          const detail = await res.json().catch(() => ({ detail: res.statusText }));
+          errBox.textContent = 'Validation error: ' + JSON.stringify(detail.detail || detail);
+          errBox.hidden = false;
+          return;
+        }
+        renderPrediction(await res.json());
+      } catch (err) {
+        errBox.textContent = 'Network error: ' + String(err);
+        errBox.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('telemetry-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitPrediction();
+    });
+
+    for (const btn of document.querySelectorAll('.btn-preset')) {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        applyPreset(p);
+        submitPrediction();
+      });
+    }
+
+    document.getElementById('batch-btn').addEventListener('click', async () => {
+      const shift = [
+        { name: 'CNC-01 (Nominal)', ...PRESETS.nominal },
+        { name: 'CNC-02 (Light Cut)', product_type: 'H', air_temp_k: 298.1, process_temp_k: 308.9, rotational_speed_rpm: 1680, torque_nm: 33.5, tool_wear_min: 22 },
+        { name: 'CNC-03 (High Wear)', product_type: 'L', air_temp_k: 300.2, process_temp_k: 310.1, rotational_speed_rpm: 1450, torque_nm: 49.0, tool_wear_min: 205 },
+        { name: 'CNC-04 (Heat Risk)', ...PRESETS.hdf },
+        { name: 'CNC-05 (Power Surge)', ...PRESETS.pwf },
+        { name: 'CNC-06 (Overstrain)', ...PRESETS.osf },
+      ];
+      const cycles = shift.map(({ name, ...rest }) => rest);
+      const res = await fetch('/predict/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cycles }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById('batch-panel').hidden = false;
+      document.getElementById('batch-summary-pill').textContent =
+        `${data.flagged_for_maintenance} / ${data.cycle_count} Flagged · Est. Net Savings $${Math.round(data.estimated_preventive_net_savings_usd).toLocaleString()}`;
+      const body = document.getElementById('batch-body');
+      body.replaceChildren();
+      data.predictions.forEach((pred, i) => {
+        const tr = document.createElement('tr');
+        const vis = tierVisuals(pred.risk_tier);
+        const cells = [
+          shift[i].name,
+          shift[i].product_type,
+          (pred.failure_probability * 100).toFixed(1) + '%',
+          vis.label,
+        ];
+        cells.forEach((txt, idx) => {
+          const td = document.createElement('td');
+          if (idx === 2) td.className = 'num';
+          if (idx === 3) {
+            const sp = document.createElement('span');
+            sp.className = vis.badgeCls;
+            sp.textContent = txt;
+            td.append(sp);
+          } else {
+            td.textContent = txt;
+          }
+          tr.append(td);
+        });
+        body.append(tr);
+      });
+    });
+
+    async function loadMetadata() {
+      const [hRes, mRes] = await Promise.all([fetch('/health'), fetch('/model-info')]);
+      if (hRes.ok) {
+        const h = await hRes.json();
+        document.getElementById('health-engine-badge').textContent = `Runtime: ${h.inference_engine.toUpperCase()}`;
+        document.getElementById('health-champion-badge').textContent = `Champion: ${h.champion_family}`;
+        document.getElementById('model-sha-pill').textContent =
+          `ONNX SHA-256: ${(h.onnx_sha256 || h.model_bin_sha256 || '').slice(0, 14)}…`;
+      }
+      if (mRes.ok) {
+        const info = await mRes.json();
+        const m = info.metrics || {};
+        const test = m.held_out_test || {};
+        const cv = m.cv_5fold_full_train || {};
+        document.getElementById('kpi-pr-auc').textContent = Number(test.pr_auc || 0).toFixed(4);
+        document.getElementById('kpi-roc-auc').textContent = Number(test.roc_auc || 0).toFixed(4);
+        document.getElementById('kpi-cv-sub').textContent =
+          `5-Fold CV PR-AUC ${Number(cv.pr_auc_mean || 0).toFixed(4)} ± ${Number(cv.pr_auc_std || 0).toFixed(4)}`;
+        document.getElementById('kpi-savings').textContent = `${Number(test.net_savings_pct || 0).toFixed(1)}%`;
+        document.getElementById('kpi-savings-sub').textContent =
+          `Saved $${Math.round(test.net_savings_usd || 0).toLocaleString()} on held-out test`;
+        document.getElementById('kpi-threshold').textContent = Number(info.decision_threshold || 0).toFixed(2);
+        document.getElementById('kpi-f1-sub').textContent =
+          `Recall ${Number(test.recall || 0).toFixed(2)} · Prec ${Number(test.precision || 0).toFixed(2)} · F1 ${Number(test.f1 || 0).toFixed(2)}`;
+
+        const tbody = document.getElementById('leaderboard-body');
+        tbody.replaceChildren();
+        for (const row of m.leaderboard_validation || []) {
+          const tr = document.createElement('tr');
+          if (row.family === info.champion_family) tr.className = 'champion-row';
+          const vals = [
+            row.family + (row.family === info.champion_family ? ' ★' : ''),
+            Number(row.val_pr_auc).toFixed(4),
+            Number(row.val_roc_auc).toFixed(4),
+            Number(row.val_f1).toFixed(4),
+            Number(row.val_recall).toFixed(4),
+            Number(row.val_precision).toFixed(4),
+            Number(row.val_cost_savings_pct).toFixed(1) + '%',
+          ];
+          vals.forEach((v, idx) => {
+            const td = document.createElement('td');
+            if (idx > 0) td.className = 'num';
+            td.textContent = v;
+            tr.append(td);
+          });
+          tbody.append(tr);
+        }
+      }
+      await submitPrediction();
+    }
+
+    loadMetadata().catch(console.error);
+  </script>
+</body>
+</html>

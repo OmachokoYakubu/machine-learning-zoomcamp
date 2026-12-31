@@ -23,7 +23,7 @@ This repository contains all homework assignments, exploratory data analysis not
 | **08** | **Deep Learning & Neural Networks** | [`08-deep-learning/`](./08-deep-learning/) | ✅ **Completed** | PyTorch Hair Type CNN (`20,073,473` params), deterministic CPU baseline & data augmentation |
 | **09** | **Serverless Deep Learning** | [`09-serverless/`](./09-serverless/) | ✅ **Completed** | Frozen ONNX Runtime (`1.23.2`), AWS Lambda Python 3.13 container, verified inference (`0.728`) |
 | **10** | **Kubernetes & Model Serving** | [`10-kubernetes/`](./10-kubernetes/) | ✅ **Completed** | `kind` Kubernetes Deployment, ClusterIP Service, HPA (`maxReplicas: 3`), live `/predict` (`0.770`) |
-| **Capstone** | **Capstone Project** | `capstone-project/` | ⏳ Upcoming | Final production-grade capstone project |
+| **Capstone 1** | **Capstone Project 1 — MillGuard** | [`capstone-1/`](./capstone-1/) | 🚀 **Ready / CI** | Industrial CNC predictive maintenance (5 model families incl. MLP NN, ONNX Runtime, FastAPI, Lambda, Docker, K8s HPA) |
 
 ---
 

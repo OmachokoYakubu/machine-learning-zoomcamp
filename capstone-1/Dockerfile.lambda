@@ -1,0 +1,10 @@
+FROM public.ecr.aws/lambda/python:3.12
+
+RUN pip install --no-cache-dir onnxruntime numpy pandas
+
+COPY model.py lambda_function.py ${LAMBDA_TASK_ROOT}/
+COPY artifacts/model.onnx artifacts/metrics.json ${LAMBDA_TASK_ROOT}/artifacts/
+
+ENV ARTIFACTS_DIR=${LAMBDA_TASK_ROOT}/artifacts
+
+CMD ["lambda_function.lambda_handler"]

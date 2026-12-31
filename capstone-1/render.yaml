@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: millguard-predictive-maintenance
+    runtime: docker
+    rootDir: capstone-1
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "9696"
+      - key: ARTIFACTS_DIR
+        value: "/code/artifacts"

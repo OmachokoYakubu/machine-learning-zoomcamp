@@ -1,0 +1,180 @@
+{
+  "project": "MillGuard \u2014 Industrial CNC Predictive Maintenance",
+  "dataset": {
+    "source": "UCI #601 AI4I 2020 Predictive Maintenance Dataset",
+    "file": "ai4i2020.csv",
+    "sha256": "dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e",
+    "rows": 10000,
+    "positive_failures": 339,
+    "positive_rate": 0.0339
+  },
+  "feature_names": [
+    "air_temp_k",
+    "process_temp_k",
+    "rotational_speed_rpm",
+    "torque_nm",
+    "tool_wear_min",
+    "temp_diff_k",
+    "temp_ratio",
+    "mechanical_power_w",
+    "power_deviation_w",
+    "overstrain_nm_min",
+    "wear_to_speed_ratio",
+    "torque_to_speed_ratio",
+    "type_tier_ord",
+    "type_L",
+    "type_M",
+    "type_H"
+  ],
+  "champion_family": "random_forest",
+  "champion_params": {
+    "n_estimators": 140,
+    "max_depth": 10,
+    "min_samples_leaf": 2
+  },
+  "decision_threshold": 0.1,
+  "model_bin_sha256": "3c7f74900a6f2d381f1c37e8ddc8daa9e0b18140a401b46d334c451b12408add",
+  "onnx": {
+    "onnx_file": "model.onnx",
+    "onnx_sha256": "cb5f9ee4184cc157400259d8cf2e72acb1df31352b92515524dbce481c2f5b0d",
+    "onnx_size_bytes": 877538,
+    "max_abs_prob_diff": 9.3e-07,
+    "input_name": "float_input"
+  },
+  "leaderboard_validation": [
+    {
+      "family": "random_forest",
+      "params": {
+        "n_estimators": 140,
+        "max_depth": 10,
+        "min_samples_leaf": 2
+      },
+      "val_pr_auc": 0.8665,
+      "val_roc_auc": 0.97779,
+      "val_f1": 0.4342,
+      "val_precision": 0.2797,
+      "val_recall": 0.9706,
+      "val_threshold": 0.07,
+      "val_cost_savings_pct": 83.18,
+      "val_cost_usd": 51480.0
+    },
+    {
+      "family": "xgboost",
+      "params": {
+        "n_estimators": 220,
+        "learning_rate": 0.05,
+        "max_depth": 4,
+        "min_child_weight": 2,
+        "subsample": 0.85,
+        "colsample_bytree": 0.85,
+        "scale_pos_weight": 5.0
+      },
+      "val_pr_auc": 0.8514,
+      "val_roc_auc": 0.97943,
+      "val_f1": 0.5316,
+      "val_precision": 0.3728,
+      "val_recall": 0.9265,
+      "val_threshold": 0.06,
+      "val_cost_savings_pct": 82.71,
+      "val_cost_usd": 52920.0
+    },
+    {
+      "family": "lightgbm",
+      "params": {
+        "n_estimators": 220,
+        "learning_rate": 0.05,
+        "num_leaves": 20,
+        "min_child_samples": 12,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "scale_pos_weight": 1.0
+      },
+      "val_pr_auc": 0.84765,
+      "val_roc_auc": 0.97458,
+      "val_f1": 0.782,
+      "val_precision": 0.8,
+      "val_recall": 0.7647,
+      "val_threshold": 0.06,
+      "val_cost_savings_pct": 72.65,
+      "val_cost_usd": 83700.0
+    },
+    {
+      "family": "mlp_neural_net",
+      "params": {
+        "hidden_layer_sizes": [
+          96,
+          48
+        ],
+        "alpha": 0.001,
+        "learning_rate_init": 0.003
+      },
+      "val_pr_auc": 0.73828,
+      "val_roc_auc": 0.96295,
+      "val_f1": 0.481,
+      "val_precision": 0.3373,
+      "val_recall": 0.8382,
+      "val_threshold": 0.05,
+      "val_cost_savings_pct": 73.88,
+      "val_cost_usd": 79920.0
+    },
+    {
+      "family": "logistic_regression",
+      "params": {
+        "C": 0.05
+      },
+      "val_pr_auc": 0.45157,
+      "val_roc_auc": 0.91198,
+      "val_f1": 0.3052,
+      "val_precision": 0.1873,
+      "val_recall": 0.8235,
+      "val_threshold": 0.56,
+      "val_cost_savings_pct": 64.76,
+      "val_cost_usd": 107820.0
+    }
+  ],
+  "cv_5fold_full_train": {
+    "folds": 5,
+    "pr_auc_mean": 0.90342,
+    "pr_auc_std": 0.02932,
+    "roc_auc_mean": 0.97928,
+    "roc_auc_std": 0.01151,
+    "oof_optimal_threshold": 0.1,
+    "oof_f1": 0.5193,
+    "oof_cost_savings_pct": 83.6
+  },
+  "held_out_test": {
+    "pr_auc": 0.87438,
+    "roc_auc": 0.98653,
+    "threshold": 0.1,
+    "tp": 62,
+    "fp": 130,
+    "fn": 6,
+    "tn": 1802,
+    "precision": 0.3229,
+    "recall": 0.9118,
+    "f1": 0.4769,
+    "ml_total_cost_usd": 61560.0,
+    "reactive_baseline_cost_usd": 306000.0,
+    "net_savings_usd": 244440.0,
+    "net_savings_pct": 79.88
+  },
+  "feature_importances": {
+    "torque_to_speed_ratio": 0.13604,
+    "rotational_speed_rpm": 0.12802,
+    "power_deviation_w": 0.11172,
+    "mechanical_power_w": 0.10727,
+    "tool_wear_min": 0.09989,
+    "torque_nm": 0.09451,
+    "overstrain_nm_min": 0.078,
+    "wear_to_speed_ratio": 0.0775,
+    "temp_ratio": 0.06255,
+    "temp_diff_k": 0.05582,
+    "air_temp_k": 0.02259,
+    "process_temp_k": 0.01685,
+    "type_M": 0.00333,
+    "type_tier_ord": 0.00308,
+    "type_L": 0.00193,
+    "type_H": 0.00091
+  },
+  "trained_at_utc": "2026-12-31T10:10:16.235528+00:00"
+}

@@ -20,7 +20,7 @@
 | **Module 08** | **Deep Learning & Neural Networks** | 2026-11-30 | **Completed** | PyTorch Hair Type CNN, deterministic CPU baseline & data augmentation (`08-deep-learning/`) |
 | **Module 09** | **Serverless Deep Learning** | 2026-12-07 | **Completed** | ONNX Runtime `1.23.2`, AWS Lambda Python 3.13 container (`09-serverless/`) |
 | **Module 10** | **Kubernetes & Model Serving** | 2026-12-14 | **Completed** | `kind` cluster `mlzoomcamp-2026`, Deployment, ClusterIP Service, HPA `maxReplicas=3` (`10-kubernetes/`) |
-| **Capstone 1** | **Capstone Project 1** | 2027-01-04 *(Peer review: 2027-01-11)* | Upcoming | Capstone project submission & peer review |
+| **Capstone 1** | **Capstone Project 1 (`MillGuard`)** | 2027-01-04 *(Peer review: 2027-01-11)* | **Ready / Verified** | Industrial CNC predictive maintenance (`capstone-1/`, 5 families, Test PR-AUC `0.8744`, ROC-AUC `0.9865`, ONNX + FastAPI + Lambda + K8s CI) |
 | **Capstone 2** | **Capstone Project 2** | 2027-01-18 *(Peer review: 2027-01-25)* | Optional | Second capstone opportunity & peer review |
 
 ---
